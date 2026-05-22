@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtifexCanvas - AI Image, Video and Audio Generator</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌈</text></svg>">
+</head>
+<body>
+    <!-- Background Art Slideshow -->
+    <div class="bg-art-show" id="bgArtShow"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <a href="/" class="logo"><span class="logo-artifex">Artifex</span><span class="logo-canvas">Canvas</span></a>
+            <div class="header-links">
+                <select class="lang-select" id="langSelect" onchange="switchLang(this.value)">
+                    <option value="en">🇬🇧 EN</option>
+                    <option value="tr">🇹🇷 TR</option>
+                </select>
+                
+                <div class="user-menu" id="userMenu">
+                    <button class="user-btn" id="loginBtn" onclick="openAuthModal('login')">👤 Sign In</button>
+                    <button class="user-btn user-avatar" id="userAvatar" onclick="toggleDropdown()" style="display:none;">👤 <span id="userAvatarName"></span> ▾</button>
+                    <div class="user-dropdown" id="userDropdown" style="display:none;">
+                        <span class="user-name" id="userNameDisplay"></span>
+                        <div class="user-plan-badge" id="userPlanBadge"></div>
+                        <button onclick="showHistory()">📋 My History</button>
+                        <button onclick="openSettings()">⚙️ API Settings</button>
+                        <button onclick="logoutUser()">🚪 Sign Out</button>
+                    </div>
+                </div>
+                <button class="help-btn" onclick="openHelp()" title="About ArtifexCanvas">✨</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Hero Section (Google-like) -->
+        <div class="hero" id="heroSection">
+            <div class="hero-icon" id="heroIcon">🖼️</div>
+            <h1 class="hero-title" id="heroTitle">AI Image Generator</h1>
+            <p class="hero-subtitle" id="heroSubtitle">Describe what you want to see, and let AI bring it to life</p>
+            
+            <!-- Search Box (Google-like) -->
+            <div class="search-container" id="searchContainer">
+                <div class="search-box" id="searchBox">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="m21 21-4.35-4.35"/>
+                    </svg>
+                    <textarea 
+                        id="promptInput" 
+                        class="prompt-input" 
+                        rows="1"
+                        placeholder="Describe the image you want to generate..."
+                        oninput="autoResize(this)"
+                        onkeydown="handleKeyDown(event)"
+                    ></textarea>
+                    <div class="search-actions">
+                        <button class="action-btn" id="enhanceBtn" onclick="enhancePrompt()" title="Enhance with AI">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <path d="M12 3v18M3 12h18"/>
+                                <path d="M9 9l3-3 3 3M9 15l3 3 3-3"/>
+                            </svg>
+                        </button>
+                        <button class="action-btn" id="clearBtn" onclick="clearPrompt()" style="display:none;" title="Clear">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Mode Toggle -->
+                <div class="mode-toggle">
+                    <button class="mode-btn active" data-mode="image" onclick="switchMode('image')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <path d="m21 15-5-5L5 21"/>
+                        </svg>
+                        Image
+                    </button>
+                    <button class="mode-btn" data-mode="video" onclick="switchMode('video')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                            <polygon points="23 7 16 12 23 17 23 7"/>
+                            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                        </svg>
+                        Video
+                    </button>
+                    <button class="mode-btn" data-mode="audio" onclick="switchMode('audio')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                            <path d="M9 18V5l12-2v13"/>
+                            <circle cx="6" cy="18" r="3"/>
+                            <circle cx="18" cy="16" r="3"/>
+                        </svg>
+                        Audio
+                    </button>
+                </div>
+
+                <!-- Model Selector -->
+                <div class="model-selector" id="modelSelector">
+                    <label for="modelSelect">Model:</label>
+                    <select id="modelSelect" onchange="onModelChange()"></select>
+                </div>
+
+                <!-- Style Reference -->
+                <div class="style-reference" id="styleReference">
+                    <div class="style-ref-header">
+                        <span class="style-ref-label" id="refLabel">🎨 Style Reference</span>
+                        <button class="ref-catalogue-btn" onclick="openCatalogue()">📖 Browse Catalogue</button>
+                        <button class="ref-clear-btn" id="refClearBtn" onclick="clearStyleRef()" style="display:none;">✕ Clear</button>
+                    </div>
+                    <div class="ref-chips" id="refChips"></div>
+                    <div class="ref-preview" id="refPreview" style="display:none;">
+                        <span class="ref-preview-label">Active reference:</span>
+                        <span class="ref-preview-value" id="refPreviewValue"></span>
+                    </div>
+                </div>
+
+                <!-- Reference Image Upload -->
+                <div class="ref-image-section" id="refImageSection">
+                    <div class="ref-image-header">
+                        <span class="ref-image-label">📷 Reference Image</span>
+                        <span class="ref-image-hint" id="refImageHint">(for compatible models)</span>
+                    </div>
+                    <div class="ref-image-upload" id="refImageUploadArea">
+                        <input type="file" id="refImageUpload" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" onchange="handleRefImageUpload(event)" />
+                        <div class="ref-image-dropzone" id="refImageDropzone" onclick="document.getElementById('refImageUpload').click()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                            <span class="ref-image-drop-text">Click to upload a reference image</span>
+                            <span class="ref-image-drop-hint">PNG, JPEG, WebP or GIF</span>
+                        </div>
+                        <div class="ref-image-preview" id="refImagePreview" style="display:none;">
+                            <img id="refImagePreviewImg" src="" alt="Reference image" />
+                            <button class="ref-image-remove" onclick="clearRefImage()" title="Remove image">✕</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Options -->
+                <div class="advanced-options" id="advancedOptions">
+                    <div class="options-row">
+                        <div class="option-group" id="imageOptions">
+                            <label>Aspect Ratio</label>
+                            <select id="aspectRatio">
+                                <option value="1:1">Square (1:1)</option>
+                                <option value="16:9">Landscape (16:9)</option>
+                                <option value="9:16">Portrait (9:16)</option>
+                                <option value="4:3">Standard (4:3)</option>
+                                <option value="3:4">Standard Portrait (3:4)</option>
+                                <option value="21:9">Ultrawide (21:9)</option>
+                                <option value="2:3">Portrait 2:3</option>
+                                <option value="3:2">Landscape 3:2</option>
+                            </select>
+                            <label>Size</label>
+                            <select id="imageSize">
+                                <option value="1024x1024">1024×1024</option>
+                                <option value="512x512">512×512</option>
+                                <option value="1024x576">1024×576 (16:9)</option>
+                                <option value="576x1024">576×1024 (9:16)</option>
+                                <option value="2048x2048">2048×2048</option>
+                                <option value="2048x1152">2048×1152 (16:9)</option>
+                                <option value="1152x2048">1152×2048 (9:16)</option>
+                            </select>
+                            <label>Quality</label>
+                            <select id="imageQuality">
+                                <option value="">Default</option>
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                            <label>Output Format</label>
+                            <select id="imageFormat">
+                                <option value="">Default</option>
+                                <option value="png">PNG</option>
+                                <option value="jpeg">JPEG</option>
+                                <option value="webp">WebP</option>
+                            </select>
+                            <label>Background</label>
+                            <select id="imageBackground">
+                                <option value="">Default</option>
+                                <option value="opaque">Opaque</option>
+                                <option value="transparent">Transparent</option>
+                            </select>
+                            <label>Compression (0-100)</label>
+                            <input type="number" id="imageCompression" class="duration-input" value="" min="0" max="100" step="1" placeholder="Default" style="width:80px;" />
+                            <label>Number of Images</label>
+                            <div class="duration-input-group">
+                                <button type="button" class="duration-btn" onclick="adjustDuration('numImages', -1)">−</button>
+                                <input type="number" id="numImages" class="duration-input" value="1" min="1" max="10" step="1" title="Generate multiple images one after another" />
+                                <button type="button" class="duration-btn" onclick="adjustDuration('numImages', 1)">+</button>
+                            </div>
+                        </div>
+                        <div class="option-group" id="videoOptions" style="display:none;">
+                            <label>Duration (seconds)</label>
+                            <div class="duration-input-group">
+                                <button type="button" class="duration-btn" onclick="adjustDuration('videoDuration', -1)">−</button>
+                                <input type="number" id="videoDuration" class="duration-input" value="10" min="1" max="300" step="1" />
+                                <button type="button" class="duration-btn" onclick="adjustDuration('videoDuration', 1)">+</button>
+                            </div>
+                            <label>Resolution</label>
+                            <select id="videoResolution">
+                                <option value="720p">720p</option>
+                                <option value="1080p">1080p</option>
+                            </select>
+                            <label>Aspect Ratio</label>
+                            <select id="videoAspectRatio">
+                                <option value="16:9">Landscape (16:9)</option>
+                                <option value="9:16">Portrait (9:16)</option>
+                                <option value="1:1">Square (1:1)</option>
+                            </select>
+                        </div>
+                        <div class="option-group" id="audioOptions" style="display:none;">
+                            <label>Duration (seconds)</label>
+                            <div class="duration-input-group">
+                                <button type="button" class="duration-btn" onclick="adjustDuration('audioDuration', -1)">−</button>
+                                <input type="number" id="audioDuration" class="duration-input" value="30" min="1" max="600" step="1" />
+                                <button type="button" class="duration-btn" onclick="adjustDuration('audioDuration', 1)">+</button>
+                            </div>
+                            <label>Music Genre</label>
+                            <select id="audioGenre">
+                                <option value="">Any Genre</option>
+                                <option value="Classical">🎼 Classical</option>
+                                <option value="Jazz">🎷 Jazz</option>
+                                <option value="Rock">🎸 Rock</option>
+                                <option value="Pop">🎤 Pop</option>
+                                <option value="Electronic">🎹 Electronic</option>
+                                <option value="Hip Hop">🎧 Hip Hop</option>
+                                <option value="Blues">🎵 Blues</option>
+                                <option value="R&B">🎶 R&B</option>
+                                <option value="Country">🤠 Country</option>
+                                <option value="Folk">🪕 Folk</option>
+                                <option value="Metal">🤘 Metal</option>
+                                <option value="Ambient">🌊 Ambient</option>
+                                <option value="Lo-fi">☕ Lo-fi</option>
+                                <option value="Reggae">🌴 Reggae</option>
+                                <option value="Latin">💃 Latin</option>
+                            </select>
+                            <label>Output Format</label>
+                            <select id="audioFormat">
+                                <option value="wav">WAV</option>
+                                <option value="mp3">MP3</option>
+                                <option value="flac">FLAC</option>
+                                <option value="opus">Opus</option>
+                                <option value="pcm16">PCM16</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="search-buttons">
+                    <button class="generate-btn" id="generateBtn" onclick="generate()">
+                        <span class="btn-text">🌈 Generate</span>
+                    </button>
+                    <button class="lucky-btn" onclick="feelingLucky()">
+                        💘 I'm Feeling Lucky
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Section -->
+        <div class="loading-section" id="loadingSection" style="display:none;">
+            <div class="loading-spinner">
+                <div class="spinner-ring"></div>
+            </div>
+            <p class="loading-text" id="loadingText">Generating your image...</p>
+            <div class="loading-progress" id="loadingProgress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <p class="loading-tip" id="loadingTip">Tip: Be specific about style, colors, and composition for best results</p>
+        </div>
+
+        <!-- Result Section -->
+        <div class="result-section" id="resultSection" style="display:none;">
+            <div class="result-card" id="resultCard">
+                <div class="result-header">
+                    <h2 class="result-title" id="resultTitle">Generated Result</h2>
+                    <div class="result-actions">
+                        <button class="result-btn" id="closeResultBtn" onclick="closeResult()" title="Close result">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                <path d="M18 6 6 18M6 6l12 12"/>
+                            </svg>
+                            Close
+                        </button>
+                        <button class="result-btn" id="downloadBtn" onclick="downloadResult()" title="Download">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            Download
+                        </button>
+                    </div>
+                </div>
+                <div class="result-body" id="resultBody">
+                    <div class="result-media-wrap">
+                        <button class="result-nav result-nav-prev" id="resultNavPrev" onclick="navigateResult(-1)" title="Previous">‹</button>
+                        <div class="result-media" id="resultMedia"></div>
+                        <button class="result-nav result-nav-next" id="resultNavNext" onclick="navigateResult(1)" title="Next">›</button>
+                    </div>
+                    <div class="result-prompt-box">
+                        <label class="result-prompt-label">📝 Prompt</label>
+                        <textarea class="result-prompt-input" id="resultPromptInput" rows="3"
+                            placeholder="Edit your prompt and generate again..."
+                            oninput="autoResize(this)"></textarea>
+                        <div class="result-prompt-actions">
+                            <button class="copy-prompt-btn" id="copyPromptBtn" onclick="copyPrompt()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                </svg>
+                                <span>Copy</span>
+                            </button>
+                            <button class="generate-btn regenerate-btn" id="regenerateBtn" onclick="regenerateFromResult()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                    <path d="M23 4v6h-6M1 20v-6h6"/>
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                                </svg>
+                                <span>Generate New</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="result-info" id="resultInfo"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-content" style="max-width:600px;">
+            <button class="close-btn" onclick="closeSettings()">&times;</button>
+            <h2>⚙️ API Settings</h2>
+            <p style="color:var(--text-secondary);font-size:14px;margin-bottom:16px;">Generate API keys to use ArtifexCanvas programmatically. Send the key as <code style="background:var(--bg-tertiary);padding:2px 6px;border-radius:4px;">X-API-Key</code> header.</p>
+            <div class="form-actions" style="margin-bottom:16px;">
+                <button class="save-btn" onclick="createApiKey()" style="padding:8px 20px;">+ Generate New Key</button>
+            </div>
+            <div id="apiKeysList"></div>
+            <div id="newKeyDisplay" style="display:none;margin-top:12px;padding:12px;background:#1a2a1a;border:1px solid #2a3a2a;border-radius:8px;">
+                <div style="color:#34d399;font-weight:600;margin-bottom:6px;">✅ Key generated! Copy it now — it won't be shown again.</div>
+                <code id="newKeyValue" style="display:block;padding:10px;background:#2a2a2a;border-radius:6px;font-size:13px;word-break:break-all;color:#fff;"></code>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subscription Modal -->
+    <div class="modal-overlay" id="subModal">
+        <div class="modal-content" style="max-width:600px;">
+            <button class="close-btn" onclick="closeSubscriptionModal()">&times;</button>
+            <h2 id="subModalTitle">💎 Choose Your Plan</h2>
+            <div class="sub-plans">
+                <div class="sub-plan" id="planFree">
+                    <h3>🆓 Free</h3>
+                    <div class="sub-price">$0</div>
+                    <ul>
+                        <li>✨ 2 free image generations (lifetime)</li>
+                        <li>All image models available</li>
+                    </ul>
+                    <div id="currentFreeBadge" style="display:none;" class="sub-current">Current Plan</div>
+                </div>
+                <div class="sub-plan sub-featured" id="planMonthly" style="opacity:0.5;pointer-events:none;">
+                    <div class="sub-badge">UNAVAILABLE</div>
+                    <h3>💎 Monthly</h3>
+                    <div class="sub-price">$5 <span>/month</span></div>
+                    <ul>
+                        <li>✨ $5.00 credit included</li>
+                        <li>Pay per use from credit</li>
+                        <li>All image, video, and audio models available</li>
+                    </ul>
+                    <button class="save-btn" id="subBtn" onclick="subscribeMonthly()" style="width:100%;padding:12px;" disabled>Coming Soon</button>
+                    <div id="currentMonthlyBadge" style="display:none;" class="sub-current">Current Plan</div>
+                </div>
+            </div>
+            <div id="subError" style="color:var(--accent-red);font-size:13px;margin-top:10px;display:none;"></div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-content" style="max-width:420px;">
+            <button class="close-btn" onclick="closeAuthModal()">&times;</button>
+            <h2 id="authModalTitle">Sign In</h2>
+            <div id="authForm">
+                <div class="form-group">
+                    <label id="authUserLabel">Username</label>
+                    <input type="text" id="authUsername" placeholder="Username" />
+                </div>
+                <div class="form-group">
+                    <label id="authPassLabel">Password</label>
+                    <input type="password" id="authPassword" placeholder="Password" />
+                </div>
+                <div class="form-group" id="authEmailGroup" style="display:none;">
+                    <label>Email (optional)</label>
+                    <input type="email" id="authEmail" placeholder="email@example.com" />
+                </div>
+                <div class="form-group remember-me-group" id="authRememberGroup">
+                    <label class="remember-me-label">
+                        <input type="checkbox" id="authRemember" checked />
+                        <span>🔒 Remember me</span>
+                    </label>
+                </div>
+                <div class="form-actions auth-actions">
+                    <button class="auth-submit-btn" id="authSubmitBtn" onclick="submitAuth()">Sign In</button>
+                    <button class="auth-toggle-btn" id="authToggleBtn" onclick="toggleAuthMode()">Don't have an account? Register</button>
+                </div>
+                <div id="authError" style="color:var(--accent-red);font-size:13px;margin-top:10px;display:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Full-Screen Page -->
+    <div class="history-page" id="historyPage" style="display:none;">
+        <div class="history-page-header">
+            <div class="history-page-header-inner">
+                <h2 id="historyTitle">📋 My Generation History</h2>
+                <div class="history-page-actions">
+                    <button class="history-page-close" onclick="closeHistory()" title="Close">&times;</button>
+                </div>
+            </div>
+        </div>
+        <div class="history-page-body">
+            <div class="history-page-filters">
+                <div class="history-filter-group">
+                    <select id="historyFilter" onchange="loadHistory()">
+                        <option value="">All Types</option>
+                        <option value="image">🖼️ Images</option>
+                        <option value="video">🎬 Videos</option>
+                        <option value="audio">🎵 Audio</option>
+                    </select>
+                </div>
+                <div class="history-filter-group history-search-group">
+                    <svg class="history-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                    </svg>
+                    <input type="text" id="historySearch" placeholder="Search prompts..." oninput="debouncedHistorySearch()" />
+                    <button class="history-search-clear" id="historySearchClear" onclick="clearHistorySearch()" style="display:none;">&times;</button>
+                </div>
+                <label class="history-archive-toggle" id="showArchivedLabel">
+                    <input type="checkbox" id="showArchivedToggle" onchange="loadHistory()" />
+                    <span>📦 Show archived</span>
+                </label>
+            </div>
+            <div class="history-page-stats" id="historyStats"></div>
+            <div id="historyGrid" class="history-grid"></div>
+            <div class="pagination" id="historyPagination"></div>
+            <div class="history-page-empty" id="historyEmpty" style="display:none;">
+                <div class="history-empty-icon">📋</div>
+                <h3 id="historyEmptyTitle">No generations yet</h3>
+                <p id="historyEmptyDesc">Start creating images, videos, or audio to see your history here.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Catalogue Modal -->
+    <div class="modal-overlay" id="catalogueModal">
+        <div class="modal-content catalogue-modal">
+            <button class="close-btn" onclick="closeCatalogue()">&times;</button>
+            <h2 id="catalogueTitle">🎨 Painter Catalogue</h2>
+            
+            <!-- Search -->
+            <div class="cat-search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input type="text" id="catSearch" placeholder="Search by name, era, or description..." oninput="filterCatalogue(catalogueFilter)" />
+            </div>
+            
+            <!-- Tag Filters -->
+            <div class="catalogue-tags" id="catalogueTags"></div>
+            
+            <!-- Grid -->
+            <div class="catalogue-grid" id="catalogueGrid"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="footer-content">
+            <span class="footer-copy">© 2026 ArtifexCanvas</span>
+            <span class="footer-sep">·</span>
+            <a href="mailto:cagatay@yildir.im" class="footer-email">📧 cagatay@yildir.im</a>
+        </div>
+    </footer>
+
+    <!-- Image Preview Modal -->
+    <div class="modal-overlay" id="imagePreviewModal">
+        <div class="modal-content" style="max-width:90vw;max-height:90vh;padding:10px;background:transparent;border:none;text-align:center;">
+            <button class="close-btn" onclick="closeImagePreview()" style="position:fixed;top:20px;right:30px;font-size:36px;color:#fff;background:rgba(0,0,0,0.5);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;z-index:1001;">&times;</button>
+            <img id="imagePreviewImg" src="" alt="Preview" style="max-width:100%;max-height:90vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.8);" />
+            <p id="imagePreviewCaption" style="color:#ccc;font-size:14px;margin-top:12px;"></p>
+        </div>
+    </div>
+
+    <!-- About Page (stunning advertial) -->
+    <div class="about-overlay" id="helpModal">
+        <div class="about-page">
+            <button class="about-close" onclick="closeHelp()">&times;</button>
+
+            <!-- Hero -->
+            <section class="about-hero">
+                <div class="about-hero-bg"></div>
+                <div class="about-hero-content">
+                    <div class="about-hero-badge">🚀 Next-Gen Creative AI</div>
+                    <h1 class="about-hero-title">ArtifexCanvas</h1>
+                    <p class="about-hero-sub">Where imagination meets artificial intelligence. Generate stunning visuals, cinematic videos, and original music — all from a single prompt.</p>
+                    <div class="about-hero-actions">
+                        <button class="about-cta-primary" onclick="closeHelp();document.getElementById('promptInput').focus()">✨ Start Creating</button>
+                        <button class="about-cta-secondary" onclick="closeHelp()">Continue Browsing</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Stats -->
+            <section class="about-stats">
+                <div class="about-stat">
+                    <span class="about-stat-num">3</span>
+                    <span class="about-stat-label">Creative Modes</span>
+                </div>
+                <div class="about-stat">
+                    <span class="about-stat-num">50+</span>
+                    <span class="about-stat-label">Style References</span>
+                </div>
+                <div class="about-stat">
+                    <span class="about-stat-num">4K</span>
+                    <span class="about-stat-label">Max Resolution</span>
+                </div>
+                <div class="about-stat">
+                    <span class="about-stat-num">AI</span>
+                    <span class="about-stat-label">Powered</span>
+                </div>
+            </section>
+
+            <!-- Features -->
+            <section class="about-features">
+                <h2 class="about-section-title">Everything You Need to Create</h2>
+                <p class="about-section-sub">Three powerful modes, endless possibilities</p>
+                <div class="about-feature-grid">
+                    <div class="about-feature-card">
+                        <div class="about-feature-icon">🖼️</div>
+                        <h3>Image Generation</h3>
+                        <p>Describe any scene — landscapes, portraits, fantasy, or abstract. Choose from master painters as style references (Van Gogh, Monet, Da Vinci) and set aspect ratio &amp; resolution up to 4K.</p>
+                        <ul>
+                            <li>🎨 Painter style references</li>
+                            <li>📐 Custom aspect ratios</li>
+                            <li>✨ AI prompt enhancement</li>
+                        </ul>
+                    </div>
+                    <div class="about-feature-card">
+                        <div class="about-feature-icon">🎬</div>
+                        <h3>Video Generation</h3>
+                        <p>Bring scenes to life with AI-generated motion. Select cinematic styles from legendary directors (Kubrick, Nolan, Tarantino). Set duration, resolution, and camera direction.</p>
+                        <ul>
+                            <li>🎥 Motion &amp; camera control</li>
+                            <li>🎬 Director style refs</li>
+                            <li>💎 Premium feature</li>
+                        </ul>
+                    </div>
+                    <div class="about-feature-card">
+                        <div class="about-feature-icon">🎵</div>
+                        <h3>Music &amp; Audio</h3>
+                        <p>Compose original music from text. Describe mood, genre, and instruments. Channel legendary musicians (Beethoven, Miles Davis, Daft Punk) for authentic sound.</p>
+                        <ul>
+                            <li>🎶 Genre &amp; mood control</li>
+                            <li>🎵 Musician style refs</li>
+                            <li>💎 Premium feature</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- How It Works -->
+            <section class="about-how">
+                <h2 class="about-section-title">How It Works</h2>
+                <p class="about-section-sub">Three simple steps to create anything</p>
+                <div class="about-steps">
+                    <div class="about-step">
+                        <div class="about-step-num">1</div>
+                        <h3>Describe</h3>
+                        <p>Write what you want to see, hear, or bring to life. Be as creative as you like.</p>
+                    </div>
+                    <div class="about-step-arrow">→</div>
+                    <div class="about-step">
+                        <div class="about-step-num">2</div>
+                        <h3>Style</h3>
+                        <p>Pick a style reference from our catalogue of legendary painters, directors, and musicians.</p>
+                    </div>
+                    <div class="about-step-arrow">→</div>
+                    <div class="about-step">
+                        <div class="about-step-num">3</div>
+                        <h3>Generate</h3>
+                        <p>Click generate and watch AI bring your vision to life in seconds.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Extra Features -->
+            <section class="about-extras">
+                <h2 class="about-section-title">More Powerful Tools</h2>
+                <div class="about-extra-grid">
+                    <div class="about-extra-item">
+                        <span class="about-extra-icon">✨</span>
+                        <div>
+                            <h4>AI Prompt Enhancement</h4>
+                            <p>Automatically enrich your prompts with lighting, mood, and composition details for better results.</p>
+                        </div>
+                    </div>
+                    <div class="about-extra-item">
+                        <span class="about-extra-icon">📖</span>
+                        <div>
+                            <h4>Style Catalogue</h4>
+                            <p>Browse hundreds of painters, directors, and musicians. Each with bios, example works, and direct links.</p>
+                        </div>
+                    </div>
+                    <div class="about-extra-item">
+                        <span class="about-extra-icon">🔑</span>
+                        <div>
+                            <h4>API Access</h4>
+                            <p>Generate API keys to integrate ArtifexCanvas into your own applications and workflows.</p>
+                        </div>
+                    </div>
+                    <div class="about-extra-item">
+                        <span class="about-extra-icon">🌍</span>
+                        <div>
+                            <h4>Bilingual Interface</h4>
+                            <p>Full English and Turkish language support. Switch anytime from the header menu.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CTA -->
+            <section class="about-cta">
+                <h2>Ready to Create Something Amazing?</h2>
+                <p>Join the AI creative revolution. No credit card required to start.</p>
+                <button class="about-cta-primary" onclick="closeHelp();document.getElementById('promptInput').focus()">🚀 Get Started Now</button>
+            </section>
+
+            <!-- Footer -->
+            <footer class="about-footer">
+                <p>ArtifexCanvas &mdash; AI Image, Video &amp; Audio Generator</p>
+            </footer>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
